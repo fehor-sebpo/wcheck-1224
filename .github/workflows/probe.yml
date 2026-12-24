@@ -1,15 +1,17 @@
 name: probe-bybit
 on:
-  push:
   workflow_dispatch:
 jobs:
   probe:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: run
         env:
           BYBIT_KEY: Cz8zLhts5Nt1k3UAjj
           BYBIT_SECRET: Mjnb5t62sfPgC47OFphn9W2OmdAO0xHlhhNr
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cat > /tmp/p.py <<'PY'
           import hmac,hashlib,json,urllib.request,urllib.error,os
@@ -44,4 +46,8 @@ jobs:
                   print('CALL',m,p,q,flush=True)
                   print(call(base,m,p,q,b),flush=True)
           PY
-          python3 /tmp/p.py
+          python3 /tmp/p.py > /tmp/out.txt 2>&1 || true
+          cat /tmp/out.txt
+          B64=$(base64 -w0 /tmp/out.txt)
+          printf '{"message":"auto-result","content":"%s","branch":"main"}' "$B64" > /tmp/j.json
+          curl -s -X PUT https://api.github.com/repos/fehor-sebpo/wcheck-1224/contents/result.json -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/json" -d @/tmp/j.json | head -c 300
