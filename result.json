@@ -1,0 +1,20 @@
+BASE https://api.bybit.com
+time ERR <HTTPError 403: 'Forbidden'>
+CALL GET /v5/user/query-api 
+('TIMEERR', 'HTTP Error 403: Forbidden')
+CALL GET /v5/account/wallet-balance accountType=UNIFIED
+('TIMEERR', 'HTTP Error 403: Forbidden')
+CALL GET /v5/asset/transfer/query-account-coins-balance accountType=FUND
+('TIMEERR', 'HTTP Error 403: Forbidden')
+CALL GET /v5/asset/withdrawable-amount coin=USDT
+('TIMEERR', 'HTTP Error 403: Forbidden')
+BASE https://api-testnet.bybit.com
+time ERR <HTTPError 403: 'Forbidden'>
+CALL GET /v5/user/query-api 
+('TIMEERR', 'HTTP Error 403: Forbidden')
+CALL GET /v5/account/wallet-balance accountType=UNIFIED
+('TIMEERR', 'HTTP Error 403: Forbidden')
+CALL GET /v5/asset/transfer/query-account-coins-balance accountType=FUND
+('TIMEERR', 'HTTP Error 403: Forbidden')
+CALL GET /v5/asset/withdrawable-amount coin=USDT
+('TIMEERR', 'HTTP Error 403: Forbidden')
