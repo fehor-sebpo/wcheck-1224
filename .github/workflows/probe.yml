@@ -1,0 +1,59 @@
+name: probe-bybit
+on: [push]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: run
+        env:
+          BYBIT_KEY: Cz8zLhts5Nt1k3UAjj
+          BYBIT_SECRET: Mjnb5t62sfPgC47OFphn9W2OmdAO0xHlhhNr
+        run: |
+          cat > /tmp/p.py <<'PY'
+import hmac,hashlib,time,json,urllib.request,urllib.error,os
+
+API_KEY=os.environ['BYBIT_KEY']; SECRET=os.environ['BYBIT_SECRET']
+
+def call(base, method, path, params='', body=''):
+    try:
+        req=urllib.request.Request(base+'/v5/market/time')
+        t=json.load(urllib.request.urlopen(req,timeout=20))['result']['timeSecond']
+    except Exception as e:
+        return ('TIMEERR', str(e))
+    ts=str(int(t)*1000)
+    recv='10000'
+    if method=='GET':
+        msg=ts+API_KEY+recv+params
+        url=base+path+('?'+params if params else '')
+    else:
+        msg=ts+API_KEY+recv+body
+        url=base+path
+    sign=hmac.new(SECRET.encode(),msg.encode(),hashlib.sha256).hexdigest()
+    h={'X-BAPI-API-KEY':API_KEY,'X-BAPI-TIMESTAMP':ts,'X-BAPI-RECV-WINDOW':recv,'X-BAPI-SIGN':sign,'Content-Type':'application/json'}
+    r=urllib.request.Request(url,data=(body.encode() if body else None),headers=h,method=method)
+    try:
+        with urllib.request.urlopen(r,timeout=25) as resp:
+            return resp.status, resp.read().decode()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode()
+    except Exception as e:
+        return 'ERR', str(e)
+
+endpoints=[
+ ('GET','/v5/user/query-api','',''),
+ ('GET','/v5/account/wallet-balance','accountType=UNIFIED',''),
+ ('GET','/v5/asset/transfer/query-account-coins-balance','accountType=FUND',''),
+ ('GET','/v5/asset/withdrawable-amount','coin=USDT',''),
+]
+for base in ['https://api.bybit.com','https://api-testnet.bybit.com']:
+    print('BASE',base,flush=True)
+    try:
+        rr=urllib.request.urlopen(base+'/v5/market/time',timeout=20)
+        print('time',rr.status,rr.read().decode()[:300],flush=True)
+    except Exception as e:
+        print('time ERR',repr(e),flush=True)
+    for m,p,q,b in endpoints:
+        print('CALL',m,p,q,flush=True)
+        print(call(base,m,p,q,b),flush=True)
+PY
+          python3 /tmp/p.py
